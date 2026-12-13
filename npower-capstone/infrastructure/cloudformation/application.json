@@ -2,6 +2,12 @@
   "AWSTemplateFormatVersion": "2010-09-09",
   "Description": "Quiz application: ALB and three public-subnet Fargate services, no NAT",
   "Parameters": {
+    "ScoreRateLimit": {
+      "Type": "Number",
+      "Default": 100,
+      "MinValue": 10,
+      "Description": "Maximum /api/score requests one IP may send in 5 minutes before WAF blocks it"
+    },
     "FoundationStack": {
       "Type": "String"
     },
@@ -1074,12 +1080,91 @@
         }
       }
     },
+    "SecurityHeaders": {
+      "Type": "AWS::CloudFront::ResponseHeadersPolicy",
+      "Condition": "UseCloudFront",
+      "Properties": {
+        "ResponseHeadersPolicyConfig": {
+          "Name": { "Fn::Join": ["", ["quiz-headers-", { "Fn::Select": [2, { "Fn::Split": ["/", { "Ref": "AWS::StackId" }] }] }]] },
+          "Comment": "Browser security headers; hides the origin server version",
+          "SecurityHeadersConfig": {
+            "StrictTransportSecurity": { "AccessControlMaxAgeSec": 31536000, "IncludeSubdomains": true, "Override": true },
+            "ContentTypeOptions": { "Override": true },
+            "FrameOptions": { "FrameOption": "DENY", "Override": true },
+            "ReferrerPolicy": { "ReferrerPolicy": "strict-origin-when-cross-origin", "Override": true },
+            "ContentSecurityPolicy": {
+              "ContentSecurityPolicy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+              "Override": true
+            }
+          },
+          "CustomHeadersConfig": {
+            "Items": [{ "Header": "Permissions-Policy", "Value": "camera=(), microphone=(), geolocation=(), payment=()", "Override": true }]
+          },
+          "RemoveHeadersConfig": { "Items": [{ "Header": "Server" }] }
+        }
+      }
+    },
+    "QuizWebAcl": {
+      "Type": "AWS::WAFv2::WebACL",
+      "Condition": "UseCloudFront",
+      "Properties": {
+        "Scope": "CLOUDFRONT",
+        "Description": "Rate-limits answer checks and filters known-bad requests before they reach the ALB",
+        "DefaultAction": { "Allow": {} },
+        "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "QuizWebAcl" },
+        "Rules": [
+          {
+            "Name": "ScoreRateLimit",
+            "Priority": 0,
+            "Action": { "Block": {} },
+            "Statement": {
+              "RateBasedStatement": {
+                "Limit": { "Ref": "ScoreRateLimit" },
+                "EvaluationWindowSec": 300,
+                "AggregateKeyType": "IP",
+                "ScopeDownStatement": {
+                  "ByteMatchStatement": {
+                    "FieldToMatch": { "UriPath": {} },
+                    "PositionalConstraint": "STARTS_WITH",
+                    "SearchString": "/api/score",
+                    "TextTransformations": [{ "Priority": 0, "Type": "NONE" }]
+                  }
+                }
+              }
+            },
+            "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "ScoreRateLimit" }
+          },
+          {
+            "Name": "AWSManagedRulesAmazonIpReputationList",
+            "Priority": 1,
+            "OverrideAction": { "None": {} },
+            "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesAmazonIpReputationList" } },
+            "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "AWSManagedRulesAmazonIpReputationList" }
+          },
+          {
+            "Name": "AWSManagedRulesCommonRuleSet",
+            "Priority": 2,
+            "OverrideAction": { "None": {} },
+            "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesCommonRuleSet" } },
+            "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "AWSManagedRulesCommonRuleSet" }
+          },
+          {
+            "Name": "AWSManagedRulesKnownBadInputsRuleSet",
+            "Priority": 3,
+            "OverrideAction": { "None": {} },
+            "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesKnownBadInputsRuleSet" } },
+            "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "AWSManagedRulesKnownBadInputsRuleSet" }
+          }
+        ]
+      }
+    },
     "PracticeDistribution": {
       "Type": "AWS::CloudFront::Distribution",
       "Condition": "UseCloudFront",
       "Properties": {
         "DistributionConfig": {
           "Enabled": true,
+          "WebACLId": { "Fn::GetAtt": ["QuizWebAcl", "Arn"] },
           "IPV6Enabled": false,
           "PriceClass": "PriceClass_100",
           "DefaultCacheBehavior": {
@@ -1099,6 +1184,7 @@
               "HEAD"
             ],
             "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+            "ResponseHeadersPolicyId": { "Ref": "SecurityHeaders" },
             "FunctionAssociations": [
               {
                 "EventType": "viewer-request",
