@@ -2,6 +2,18 @@
   "AWSTemplateFormatVersion": "2010-09-09",
   "Description": "Quiz application: ALB and three public-subnet Fargate services, no NAT",
   "Parameters": {
+    "EnableCloudFrontWaf": {
+      "Type": "String",
+      "Default": "no",
+      "AllowedValues": ["yes", "no"],
+      "Description": "Enable the optional CloudFront web ACL in us-east-1"
+    },
+    "ScoreRateLimitMode": {
+      "Type": "String",
+      "Default": "count",
+      "AllowedValues": ["count", "block"],
+      "Description": "Count or block requests that exceed the score rate limit"
+    },
     "ScoreRateLimit": {
       "Type": "Number",
       "Default": 100,
@@ -1106,7 +1118,7 @@
     },
     "QuizWebAcl": {
       "Type": "AWS::WAFv2::WebACL",
-      "Condition": "UseCloudFront",
+      "Condition": "UseCloudFrontWaf",
       "Properties": {
         "Scope": "CLOUDFRONT",
         "Description": "Rate-limits answer checks and filters known-bad requests before they reach the ALB",
@@ -1116,7 +1128,7 @@
           {
             "Name": "ScoreRateLimit",
             "Priority": 0,
-            "Action": { "Block": {} },
+            "Action": { "Fn::If": ["BlockScoreRateLimit", { "Block": {} }, { "Count": {} }] },
             "Statement": {
               "RateBasedStatement": {
                 "Limit": { "Ref": "ScoreRateLimit" },
@@ -1164,7 +1176,7 @@
       "Properties": {
         "DistributionConfig": {
           "Enabled": true,
-          "WebACLId": { "Fn::GetAtt": ["QuizWebAcl", "Arn"] },
+          "WebACLId": { "Fn::If": ["UseCloudFrontWaf", { "Fn::GetAtt": ["QuizWebAcl", "Arn"] }, { "Ref": "AWS::NoValue" }] },
           "IPV6Enabled": false,
           "PriceClass": "PriceClass_100",
           "DefaultCacheBehavior": {
@@ -1324,6 +1336,16 @@
     }
   },
   "Conditions": {
+    "UseCloudFrontWaf": {
+      "Fn::And": [
+        { "Condition": "UseCloudFront" },
+        { "Fn::Equals": [{ "Ref": "EnableCloudFrontWaf" }, "yes"] },
+        { "Fn::Equals": [{ "Ref": "AWS::Region" }, "us-east-1"] }
+      ]
+    },
+    "BlockScoreRateLimit": {
+      "Fn::Equals": [{ "Ref": "ScoreRateLimitMode" }, "block"]
+    },
     "HasCertificate": {
       "Fn::Not": [
         {
