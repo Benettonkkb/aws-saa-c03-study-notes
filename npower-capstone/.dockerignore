@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!scoring-api/
+scoring-api/**
+!scoring-api/app.py
+!scoring-api/requirements.txt
+!questions-api/
+questions-api/**
+!questions-api/app.py
+!questions-api/requirements.txt
+!questions-api/catalog.json

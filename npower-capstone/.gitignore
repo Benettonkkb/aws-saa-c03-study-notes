@@ -1,0 +1,6 @@
+.venv/
+private-data/
+**/__pycache__/
+*.env
+*-images.json
+evidence/

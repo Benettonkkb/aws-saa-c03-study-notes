@@ -1,0 +1,859 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "AWS-native CI/CD with optional CodeCommit source and ECS deployment actions",
+  "Parameters": {
+    "FoundationStack": {
+      "Type": "String"
+    },
+    "ApplicationStack": {
+      "Type": "String"
+    },
+    "PermissionsBoundaryArn": {
+      "Type": "String",
+      "Description": "Optional account-approved IAM permissions boundary ARN",
+      "Default": ""
+    },
+    "SourceProvider": {
+      "Type": "String",
+      "AllowedValues": [
+        "CodeCommit",
+        "Connection"
+      ],
+      "Default": "CodeCommit"
+    },
+    "ConnectionArn": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^arn:aws[a-z-]*:(codeconnections|codestar-connections):[a-z0-9-]+:[0-9]{12}:connection/.+$"
+    },
+    "FullRepositoryId": {
+      "Type": "String",
+      "Description": "owner/repository for an existing AVAILABLE CodeConnections connection",
+      "Default": ""
+    },
+    "Branch": {
+      "Type": "String",
+      "Default": "main"
+    },
+    "CreatePipeline": {
+      "Type": "String",
+      "AllowedValues": [
+        "yes",
+        "no"
+      ],
+      "Default": "yes"
+    }
+  },
+  "Resources": {
+    "Repository": {
+      "Type": "AWS::CodeCommit::Repository",
+      "Properties": {
+        "RepositoryName": {
+          "Fn::Sub": "${AWS::StackName}-source"
+        }
+      },
+      "Condition": "UseCodeCommit",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "Artifacts": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "IgnorePublicAcls": true,
+          "BlockPublicPolicy": true,
+          "RestrictPublicBuckets": true
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "ExpireArtifacts",
+              "Status": "Enabled",
+              "ExpirationInDays": 14,
+              "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 14
+              }
+            }
+          ]
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "ArtifactPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "Artifacts"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Artifacts",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${Artifacts.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "BuildLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "RetentionInDays": 7
+      }
+    },
+    "BuildRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ProjectAccess",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "${BuildLogs.Arn}:*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:GetObjectVersion",
+                    "s3:PutObject"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "${Artifacts.Arn}/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetBucketLocation",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Artifacts",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ecr:GetAuthorizationToken",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecr:BatchCheckLayerAvailability",
+                    "ecr:InitiateLayerUpload",
+                    "ecr:UploadLayerPart",
+                    "ecr:CompleteLayerUpload",
+                    "ecr:PutImage"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": [
+                        "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${Repo}",
+                        {
+                          "Repo": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${FoundationStack}-QuestionsRepository"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "Fn::Sub": [
+                        "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${Repo}",
+                        {
+                          "Repo": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${FoundationStack}-ScoringRepository"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "Fn::Sub": [
+                        "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${Repo}",
+                        {
+                          "Repo": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${FoundationStack}-FrontendRepository"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "PermissionsBoundary": {
+          "Fn::If": [
+            "HasBoundary",
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            {
+              "Ref": "AWS::NoValue"
+            }
+          ]
+        }
+      }
+    },
+    "Build": {
+      "Type": "AWS::CodeBuild::Project",
+      "Properties": {
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "BuildRole",
+            "Arn"
+          ]
+        },
+        "TimeoutInMinutes": 20,
+        "Artifacts": {
+          "Type": "CODEPIPELINE"
+        },
+        "Source": {
+          "Type": "CODEPIPELINE",
+          "BuildSpec": {
+            "Fn::If": [
+              "UseCodeCommit",
+              "infrastructure/cloudformation/buildspec.yml",
+              "npower-capstone/infrastructure/cloudformation/buildspec.yml"
+            ]
+          }
+        },
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "Status": "ENABLED",
+            "GroupName": {
+              "Ref": "BuildLogs"
+            }
+          }
+        },
+        "Environment": {
+          "Type": "LINUX_CONTAINER",
+          "ComputeType": "BUILD_GENERAL1_SMALL",
+          "Image": "aws/codebuild/standard:7.0",
+          "PrivilegedMode": true,
+          "EnvironmentVariables": [
+            {
+              "Name": "QUESTIONS_URI",
+              "Value": {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${FoundationStack}-QuestionsRepositoryUri"
+                }
+              }
+            },
+            {
+              "Name": "SCORING_URI",
+              "Value": {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${FoundationStack}-ScoringRepositoryUri"
+                }
+              }
+            },
+            {
+              "Name": "FRONTEND_URI",
+              "Value": {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${FoundationStack}-FrontendRepositoryUri"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "PipelineRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codepipeline.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ProjectAccess",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:GetObjectVersion",
+                    "s3:PutObject"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "${Artifacts.Arn}/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetBucketVersioning",
+                    "s3:GetBucketLocation"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Artifacts",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "codebuild:StartBuild",
+                    "codebuild:BatchGetBuilds"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Build",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Fn::If": [
+                    "UseCodeCommit",
+                    {
+                      "Effect": "Allow",
+                      "Action": [
+                        "codecommit:GetBranch",
+                        "codecommit:GetCommit",
+                        "codecommit:UploadArchive",
+                        "codecommit:GetUploadArchiveStatus",
+                        "codecommit:CancelUploadArchive"
+                      ],
+                      "Resource": {
+                        "Fn::GetAtt": [
+                          "Repository",
+                          "Arn"
+                        ]
+                      }
+                    },
+                    {
+                      "Ref": "AWS::NoValue"
+                    }
+                  ]
+                },
+                {
+                  "Fn::If": [
+                    "UseCodeCommit",
+                    {
+                      "Ref": "AWS::NoValue"
+                    },
+                    {
+                      "Effect": "Allow",
+                      "Action": [
+                        "codeconnections:UseConnection",
+                        "codestar-connections:UseConnection"
+                      ],
+                      "Resource": {
+                        "Ref": "ConnectionArn"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecs:DescribeServices",
+                    "ecs:UpdateService"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": [
+                        "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${Service}",
+                        {
+                          "Cluster": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-Cluster"
+                            }
+                          },
+                          "Service": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-QuestionsService"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "Fn::Sub": [
+                        "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${Service}",
+                        {
+                          "Cluster": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-Cluster"
+                            }
+                          },
+                          "Service": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-ScoringService"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "Fn::Sub": [
+                        "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${Service}",
+                        {
+                          "Cluster": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-Cluster"
+                            }
+                          },
+                          "Service": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-FrontendService"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecs:DescribeTaskDefinition",
+                    "ecs:RegisterTaskDefinition"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "iam:PassRole",
+                  "Resource": [
+                    {
+                      "Fn::ImportValue": {
+                        "Fn::Sub": "${FoundationStack}-ExecutionRole"
+                      }
+                    },
+                    {
+                      "Fn::ImportValue": {
+                        "Fn::Sub": "${FoundationStack}-QuestionsTaskRole"
+                      }
+                    },
+                    {
+                      "Fn::ImportValue": {
+                        "Fn::Sub": "${FoundationStack}-ScoringTaskRole"
+                      }
+                    },
+                    {
+                      "Fn::ImportValue": {
+                        "Fn::Sub": "${FoundationStack}-FrontendTaskRole"
+                      }
+                    }
+                  ],
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:PassedToService": "ecs-tasks.amazonaws.com"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "PermissionsBoundary": {
+          "Fn::If": [
+            "HasBoundary",
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            {
+              "Ref": "AWS::NoValue"
+            }
+          ]
+        }
+      }
+    },
+    "Pipeline": {
+      "Type": "AWS::CodePipeline::Pipeline",
+      "Properties": {
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "PipelineRole",
+            "Arn"
+          ]
+        },
+        "PipelineType": "V2",
+        "ExecutionMode": "QUEUED",
+        "ArtifactStore": {
+          "Type": "S3",
+          "Location": {
+            "Ref": "Artifacts"
+          }
+        },
+        "Stages": [
+          {
+            "Name": "Source",
+            "Actions": [
+              {
+                "Fn::If": [
+                  "UseCodeCommit",
+                  {
+                    "Name": "Source",
+                    "ActionTypeId": {
+                      "Category": "Source",
+                      "Owner": "AWS",
+                      "Provider": "CodeCommit",
+                      "Version": "1"
+                    },
+                    "Configuration": {
+                      "RepositoryName": {
+                        "Fn::GetAtt": [
+                          "Repository",
+                          "Name"
+                        ]
+                      },
+                      "BranchName": {
+                        "Ref": "Branch"
+                      },
+                      "PollForSourceChanges": "true"
+                    },
+                    "RunOrder": 1,
+                    "OutputArtifacts": [
+                      {
+                        "Name": "Source"
+                      }
+                    ]
+                  },
+                  {
+                    "Name": "Source",
+                    "ActionTypeId": {
+                      "Category": "Source",
+                      "Owner": "AWS",
+                      "Provider": "CodeStarSourceConnection",
+                      "Version": "1"
+                    },
+                    "Configuration": {
+                      "ConnectionArn": {
+                        "Ref": "ConnectionArn"
+                      },
+                      "FullRepositoryId": {
+                        "Ref": "FullRepositoryId"
+                      },
+                      "BranchName": {
+                        "Ref": "Branch"
+                      },
+                      "DetectChanges": "true"
+                    },
+                    "RunOrder": 1,
+                    "OutputArtifacts": [
+                      {
+                        "Name": "Source"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Name": "BuildAndTest",
+            "Actions": [
+              {
+                "Name": "Build",
+                "ActionTypeId": {
+                  "Category": "Build",
+                  "Owner": "AWS",
+                  "Provider": "CodeBuild",
+                  "Version": "1"
+                },
+                "Configuration": {
+                  "ProjectName": {
+                    "Ref": "Build"
+                  }
+                },
+                "RunOrder": 1,
+                "InputArtifacts": [
+                  {
+                    "Name": "Source"
+                  }
+                ],
+                "OutputArtifacts": [
+                  {
+                    "Name": "Images"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Name": "ApproveRelease",
+            "Actions": [
+              {
+                "Name": "Approval",
+                "ActionTypeId": {
+                  "Category": "Approval",
+                  "Owner": "AWS",
+                  "Provider": "Manual",
+                  "Version": "1"
+                },
+                "Configuration": {},
+                "RunOrder": 1
+              }
+            ]
+          },
+          {
+            "Name": "Deploy",
+            "Actions": [
+              {
+                "Name": "Questions",
+                "ActionTypeId": {
+                  "Category": "Deploy",
+                  "Owner": "AWS",
+                  "Provider": "ECS",
+                  "Version": "1"
+                },
+                "Configuration": {
+                  "ClusterName": {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${ApplicationStack}-Cluster"
+                    }
+                  },
+                  "ServiceName": {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${ApplicationStack}-QuestionsService"
+                    }
+                  },
+                  "FileName": "questions-images.json",
+                  "DeploymentTimeout": "15"
+                },
+                "RunOrder": 1,
+                "InputArtifacts": [
+                  {
+                    "Name": "Images"
+                  }
+                ]
+              },
+              {
+                "Name": "Scoring",
+                "ActionTypeId": {
+                  "Category": "Deploy",
+                  "Owner": "AWS",
+                  "Provider": "ECS",
+                  "Version": "1"
+                },
+                "Configuration": {
+                  "ClusterName": {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${ApplicationStack}-Cluster"
+                    }
+                  },
+                  "ServiceName": {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${ApplicationStack}-ScoringService"
+                    }
+                  },
+                  "FileName": "scoring-images.json",
+                  "DeploymentTimeout": "15"
+                },
+                "RunOrder": 1,
+                "InputArtifacts": [
+                  {
+                    "Name": "Images"
+                  }
+                ]
+              },
+              {
+                "Name": "Frontend",
+                "ActionTypeId": {
+                  "Category": "Deploy",
+                  "Owner": "AWS",
+                  "Provider": "ECS",
+                  "Version": "1"
+                },
+                "Configuration": {
+                  "ClusterName": {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${ApplicationStack}-Cluster"
+                    }
+                  },
+                  "ServiceName": {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${ApplicationStack}-FrontendService"
+                    }
+                  },
+                  "FileName": "frontend-images.json",
+                  "DeploymentTimeout": "15"
+                },
+                "RunOrder": 1,
+                "InputArtifacts": [
+                  {
+                    "Name": "Images"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "Condition": "ProvisionPipeline"
+    }
+  },
+  "Outputs": {
+    "ArtifactBucket": {
+      "Value": {
+        "Ref": "Artifacts"
+      }
+    },
+    "Pipeline": {
+      "Value": {
+        "Ref": "Pipeline"
+      },
+      "Condition": "ProvisionPipeline"
+    },
+    "CloneUrl": {
+      "Condition": "UseCodeCommit",
+      "Value": {
+        "Fn::GetAtt": [
+          "Repository",
+          "CloneUrlHttp"
+        ]
+      }
+    }
+  },
+  "Conditions": {
+    "HasBoundary": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "UseCodeCommit": {
+      "Fn::Equals": [
+        {
+          "Ref": "SourceProvider"
+        },
+        "CodeCommit"
+      ]
+    },
+    "ProvisionPipeline": {
+      "Fn::Equals": [
+        {
+          "Ref": "CreatePipeline"
+        },
+        "yes"
+      ]
+    }
+  },
+  "Rules": {
+    "ConnectionParameters": {
+      "RuleCondition": {
+        "Fn::Equals": [
+          {
+            "Ref": "SourceProvider"
+          },
+          "Connection"
+        ]
+      },
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "ConnectionArn"
+                  },
+                  ""
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Connection source requires an AVAILABLE connection ARN"
+        },
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "FullRepositoryId"
+                  },
+                  ""
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Connection source requires owner/repository"
+        }
+      ]
+    }
+  }
+}

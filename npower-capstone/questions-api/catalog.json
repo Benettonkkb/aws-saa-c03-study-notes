@@ -1,0 +1,647 @@
+{
+  "domains": [
+    {
+      "id": "secure",
+      "name": "Design Secure Architectures",
+      "short": "Secure",
+      "weight": "30%"
+    },
+    {
+      "id": "resilient",
+      "name": "Design Resilient Architectures",
+      "short": "Resilient",
+      "weight": "26%"
+    },
+    {
+      "id": "performance",
+      "name": "Design High-Performing Architectures",
+      "short": "High-Performing",
+      "weight": "24%"
+    },
+    {
+      "id": "cost",
+      "name": "Design Cost-Optimized Architectures",
+      "short": "Cost-Optimized",
+      "weight": "20%"
+    }
+  ],
+  "topics": [
+    {
+      "id": "s3",
+      "name": "Amazon S3",
+      "group": "Service groups"
+    },
+    {
+      "id": "ec2",
+      "name": "Amazon EC2",
+      "group": "Service groups"
+    },
+    {
+      "id": "rds",
+      "name": "RDS / Aurora",
+      "group": "Service groups"
+    },
+    {
+      "id": "vpc",
+      "name": "VPC / Networking",
+      "group": "Service groups"
+    },
+    {
+      "id": "iam",
+      "name": "IAM / Access management",
+      "group": "Service groups"
+    },
+    {
+      "id": "ebs",
+      "name": "Amazon EBS",
+      "group": "Service groups"
+    },
+    {
+      "id": "efs",
+      "name": "Amazon EFS",
+      "group": "Service groups"
+    },
+    {
+      "id": "fsx",
+      "name": "Amazon FSx",
+      "group": "Service groups"
+    },
+    {
+      "id": "elb",
+      "name": "Load Balancing",
+      "group": "Service groups"
+    },
+    {
+      "id": "autoscaling",
+      "name": "Auto Scaling",
+      "group": "Service groups"
+    },
+    {
+      "id": "route53",
+      "name": "Route 53 / DNS",
+      "group": "Service groups"
+    },
+    {
+      "id": "cloudfront",
+      "name": "CloudFront / Global Accelerator",
+      "group": "Service groups"
+    },
+    {
+      "id": "dynamodb",
+      "name": "DynamoDB",
+      "group": "Service groups"
+    },
+    {
+      "id": "elasticache",
+      "name": "ElastiCache / Caching",
+      "group": "Service groups"
+    },
+    {
+      "id": "lambda",
+      "name": "AWS Lambda",
+      "group": "Service groups"
+    },
+    {
+      "id": "containers",
+      "name": "Containers / ECS / EKS",
+      "group": "Service groups"
+    },
+    {
+      "id": "apigateway",
+      "name": "API Gateway",
+      "group": "Service groups"
+    },
+    {
+      "id": "messaging",
+      "name": "SQS / SNS / EventBridge",
+      "group": "Service groups"
+    },
+    {
+      "id": "kinesis",
+      "name": "Kinesis / Streaming",
+      "group": "Service groups"
+    },
+    {
+      "id": "analytics",
+      "name": "Analytics / Data lakes",
+      "group": "Service groups"
+    },
+    {
+      "id": "backup",
+      "name": "Backup / Disaster recovery",
+      "group": "Service groups"
+    },
+    {
+      "id": "migration",
+      "name": "Migration / Data transfer",
+      "group": "Service groups"
+    },
+    {
+      "id": "hybrid",
+      "name": "Direct Connect / VPN / Transit Gateway",
+      "group": "Service groups"
+    },
+    {
+      "id": "monitoring",
+      "name": "CloudWatch / CloudTrail / Config",
+      "group": "Service groups"
+    },
+    {
+      "id": "encryption",
+      "name": "KMS / Encryption / Secrets",
+      "group": "Service groups"
+    },
+    {
+      "id": "security",
+      "name": "Security / WAF / Shield",
+      "group": "Service groups"
+    },
+    {
+      "id": "organizations",
+      "name": "Organizations / Multi-account",
+      "group": "Service groups"
+    },
+    {
+      "id": "cost",
+      "name": "Cost management",
+      "group": "Service groups"
+    },
+    {
+      "id": "deployment",
+      "name": "CloudFormation / Deployment",
+      "group": "Service groups"
+    },
+    {
+      "id": "workflow",
+      "name": "Step Functions / Workflows",
+      "group": "Service groups"
+    },
+    {
+      "id": "otherdb",
+      "name": "Other databases",
+      "group": "Service groups"
+    },
+    {
+      "id": "ml",
+      "name": "AI / Machine learning",
+      "group": "Service groups"
+    },
+    {
+      "id": "s3-storage",
+      "name": "S3 · Storage classes / Glacier",
+      "group": "Focused topics"
+    },
+    {
+      "id": "s3-lifecycle",
+      "name": "S3 · Lifecycle policies",
+      "group": "Focused topics"
+    },
+    {
+      "id": "s3-replication",
+      "name": "S3 · Replication",
+      "group": "Focused topics"
+    },
+    {
+      "id": "s3-access",
+      "name": "S3 · Access / Bucket policies",
+      "group": "Focused topics"
+    },
+    {
+      "id": "s3-protection",
+      "name": "S3 · Versioning / Object Lock",
+      "group": "Focused topics"
+    },
+    {
+      "id": "s3-transfer",
+      "name": "S3 · Transfer Acceleration / Multipart uploads",
+      "group": "Focused topics"
+    },
+    {
+      "id": "ec2-purchasing",
+      "name": "EC2 · Spot / Reserved / Savings Plans",
+      "group": "Focused topics"
+    },
+    {
+      "id": "ec2-instances",
+      "name": "EC2 · Instance types / Placement / AMIs",
+      "group": "Focused topics"
+    },
+    {
+      "id": "rds-aurora",
+      "name": "Databases · Amazon Aurora",
+      "group": "Focused topics"
+    },
+    {
+      "id": "rds-ha",
+      "name": "Databases · Multi-AZ / Read replicas",
+      "group": "Focused topics"
+    },
+    {
+      "id": "rds-proxy",
+      "name": "Databases · RDS Proxy",
+      "group": "Focused topics"
+    },
+    {
+      "id": "rds-serverless",
+      "name": "Databases · Aurora Serverless",
+      "group": "Focused topics"
+    },
+    {
+      "id": "dynamodb-capacity",
+      "name": "DynamoDB · Capacity / Indexes / DAX",
+      "group": "Focused topics"
+    },
+    {
+      "id": "dynamodb-streams",
+      "name": "DynamoDB · Streams / Global tables",
+      "group": "Focused topics"
+    },
+    {
+      "id": "nat",
+      "name": "Networking · NAT gateways / NAT instances",
+      "group": "Focused topics"
+    },
+    {
+      "id": "endpoints",
+      "name": "Networking · VPC endpoints / PrivateLink",
+      "group": "Focused topics"
+    },
+    {
+      "id": "network-access",
+      "name": "Networking · Security groups / Network ACLs",
+      "group": "Focused topics"
+    },
+    {
+      "id": "peering",
+      "name": "Networking · VPC peering / Transit Gateway",
+      "group": "Focused topics"
+    },
+    {
+      "id": "directconnect",
+      "name": "Networking · Direct Connect",
+      "group": "Focused topics"
+    },
+    {
+      "id": "vpn",
+      "name": "Networking · VPN",
+      "group": "Focused topics"
+    },
+    {
+      "id": "globalaccelerator",
+      "name": "Networking · Global Accelerator",
+      "group": "Focused topics"
+    },
+    {
+      "id": "sqs",
+      "name": "Integration · Amazon SQS",
+      "group": "Focused topics"
+    },
+    {
+      "id": "sns",
+      "name": "Integration · Amazon SNS",
+      "group": "Focused topics"
+    },
+    {
+      "id": "eventbridge",
+      "name": "Integration · EventBridge",
+      "group": "Focused topics"
+    },
+    {
+      "id": "mq",
+      "name": "Integration · Amazon MQ",
+      "group": "Focused topics"
+    },
+    {
+      "id": "stepfunctions",
+      "name": "Integration · Step Functions",
+      "group": "Focused topics"
+    },
+    {
+      "id": "ecs",
+      "name": "Containers · Amazon ECS",
+      "group": "Focused topics"
+    },
+    {
+      "id": "eks",
+      "name": "Containers · Amazon EKS",
+      "group": "Focused topics"
+    },
+    {
+      "id": "fargate",
+      "name": "Containers · AWS Fargate",
+      "group": "Focused topics"
+    },
+    {
+      "id": "ecr",
+      "name": "Containers · Amazon ECR",
+      "group": "Focused topics"
+    },
+    {
+      "id": "batch",
+      "name": "Compute · AWS Batch",
+      "group": "Focused topics"
+    },
+    {
+      "id": "outposts",
+      "name": "Compute · AWS Outposts",
+      "group": "Focused topics"
+    },
+    {
+      "id": "athena",
+      "name": "Analytics · Amazon Athena",
+      "group": "Focused topics"
+    },
+    {
+      "id": "redshift",
+      "name": "Analytics · Amazon Redshift",
+      "group": "Focused topics"
+    },
+    {
+      "id": "glue",
+      "name": "Analytics · AWS Glue",
+      "group": "Focused topics"
+    },
+    {
+      "id": "lakeformation",
+      "name": "Analytics · Lake Formation",
+      "group": "Focused topics"
+    },
+    {
+      "id": "emr",
+      "name": "Analytics · Amazon EMR",
+      "group": "Focused topics"
+    },
+    {
+      "id": "quicksight",
+      "name": "Analytics · Amazon QuickSight",
+      "group": "Focused topics"
+    },
+    {
+      "id": "opensearch",
+      "name": "Analytics · Amazon OpenSearch",
+      "group": "Focused topics"
+    },
+    {
+      "id": "firehose",
+      "name": "Streaming · Amazon Data Firehose",
+      "group": "Focused topics"
+    },
+    {
+      "id": "kinesis-streams",
+      "name": "Streaming · Kinesis Data Streams",
+      "group": "Focused topics"
+    },
+    {
+      "id": "cloudwatch",
+      "name": "Operations · Amazon CloudWatch",
+      "group": "Focused topics"
+    },
+    {
+      "id": "cloudtrail",
+      "name": "Operations · AWS CloudTrail",
+      "group": "Focused topics"
+    },
+    {
+      "id": "config",
+      "name": "Operations · AWS Config",
+      "group": "Focused topics"
+    },
+    {
+      "id": "systemsmanager",
+      "name": "Operations · Systems Manager",
+      "group": "Focused topics"
+    },
+    {
+      "id": "cloudformation",
+      "name": "Deployment · CloudFormation",
+      "group": "Focused topics"
+    },
+    {
+      "id": "beanstalk",
+      "name": "Deployment · Elastic Beanstalk",
+      "group": "Focused topics"
+    },
+    {
+      "id": "catalog",
+      "name": "Deployment · Service Catalog",
+      "group": "Focused topics"
+    },
+    {
+      "id": "amplify",
+      "name": "Deployment · AWS Amplify",
+      "group": "Focused topics"
+    },
+    {
+      "id": "cognito",
+      "name": "Identity · Amazon Cognito",
+      "group": "Focused topics"
+    },
+    {
+      "id": "identitycenter",
+      "name": "Identity · IAM Identity Center / SSO",
+      "group": "Focused topics"
+    },
+    {
+      "id": "directory",
+      "name": "Identity · Directory Service / Active Directory",
+      "group": "Focused topics"
+    },
+    {
+      "id": "root-mfa",
+      "name": "Identity · Root user / MFA",
+      "group": "Focused topics"
+    },
+    {
+      "id": "kms",
+      "name": "Security · KMS / CloudHSM",
+      "group": "Focused topics"
+    },
+    {
+      "id": "secrets",
+      "name": "Security · Secrets Manager / Parameter Store",
+      "group": "Focused topics"
+    },
+    {
+      "id": "acm",
+      "name": "Security · Certificate Manager",
+      "group": "Focused topics"
+    },
+    {
+      "id": "waf",
+      "name": "Security · AWS WAF",
+      "group": "Focused topics"
+    },
+    {
+      "id": "shield",
+      "name": "Security · Shield / DDoS protection",
+      "group": "Focused topics"
+    },
+    {
+      "id": "guardduty",
+      "name": "Security · GuardDuty",
+      "group": "Focused topics"
+    },
+    {
+      "id": "macie",
+      "name": "Security · Amazon Macie",
+      "group": "Focused topics"
+    },
+    {
+      "id": "inspector",
+      "name": "Security · Amazon Inspector",
+      "group": "Focused topics"
+    },
+    {
+      "id": "securityhub",
+      "name": "Security · Security Hub",
+      "group": "Focused topics"
+    },
+    {
+      "id": "firewall",
+      "name": "Security · Network Firewall / Firewall Manager",
+      "group": "Focused topics"
+    },
+    {
+      "id": "controltower",
+      "name": "Governance · Control Tower",
+      "group": "Focused topics"
+    },
+    {
+      "id": "scp",
+      "name": "Governance · Service control policies",
+      "group": "Focused topics"
+    },
+    {
+      "id": "ram",
+      "name": "Governance · Resource Access Manager",
+      "group": "Focused topics"
+    },
+    {
+      "id": "datasync",
+      "name": "Migration · AWS DataSync",
+      "group": "Focused topics"
+    },
+    {
+      "id": "storagegateway",
+      "name": "Hybrid storage · Storage Gateway",
+      "group": "Focused topics"
+    },
+    {
+      "id": "dms",
+      "name": "Migration · Database Migration Service",
+      "group": "Focused topics"
+    },
+    {
+      "id": "transfer",
+      "name": "Migration · Transfer Family",
+      "group": "Focused topics"
+    },
+    {
+      "id": "awsbackup",
+      "name": "Recovery · AWS Backup",
+      "group": "Focused topics"
+    },
+    {
+      "id": "costtools",
+      "name": "Costs · Cost Explorer / Budgets / Reports",
+      "group": "Focused topics"
+    },
+    {
+      "id": "advisor",
+      "name": "Costs · Trusted Advisor / Compute Optimizer",
+      "group": "Focused topics"
+    },
+    {
+      "id": "documentdb",
+      "name": "Databases · Amazon DocumentDB",
+      "group": "Focused topics"
+    },
+    {
+      "id": "neptune",
+      "name": "Databases · Amazon Neptune",
+      "group": "Focused topics"
+    },
+    {
+      "id": "sagemaker",
+      "name": "AI · Amazon SageMaker",
+      "group": "Focused topics"
+    },
+    {
+      "id": "transcribe",
+      "name": "AI · Amazon Transcribe",
+      "group": "Focused topics"
+    },
+    {
+      "id": "language",
+      "name": "AI · Comprehend / Translate",
+      "group": "Focused topics"
+    },
+    {
+      "id": "rekognition",
+      "name": "AI · Amazon Rekognition",
+      "group": "Focused topics"
+    },
+    {
+      "id": "availability",
+      "name": "Architecture · Availability / Fault tolerance",
+      "group": "Focused topics"
+    },
+    {
+      "id": "decoupling",
+      "name": "Architecture · Decoupling / Asynchronous processing",
+      "group": "Focused topics"
+    },
+    {
+      "id": "caching",
+      "name": "Architecture · Caching",
+      "group": "Focused topics"
+    }
+  ],
+  "sets": [
+    {
+      "id": 1,
+      "title": "Set 01",
+      "count": 65
+    },
+    {
+      "id": 2,
+      "title": "Set 02",
+      "count": 66
+    },
+    {
+      "id": 3,
+      "title": "Set 03",
+      "count": 73
+    },
+    {
+      "id": 4,
+      "title": "Set 04",
+      "count": 67
+    },
+    {
+      "id": 5,
+      "title": "Set 05",
+      "count": 66
+    },
+    {
+      "id": 6,
+      "title": "Set 06",
+      "count": 66
+    },
+    {
+      "id": 7,
+      "title": "Set 07",
+      "count": 66
+    },
+    {
+      "id": 8,
+      "title": "Set 08",
+      "count": 66
+    },
+    {
+      "id": 9,
+      "title": "Set 09",
+      "count": 93
+    }
+  ]
+}

@@ -17,6 +17,8 @@ The guides emphasize decision patterns such as Multi-AZ vs. Read Replicas, Gatew
 
 ## Start here
 
+For the team quiz project, follow the [capstone setup guide](npower-capstone/README.md).
+
 📖 **[Topic Guides Index](topic-guides/00-README.md)** — the index links to all 37 topic guides and suggests a reading order.
 
 For a focused review, start with:

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b33">
+  <title>AWS SAA-C03 Practice Quiz</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="AWS SAA practice quiz home"><span class="brand-mark">A</span><span>AWS <b>SAA-C03</b><small>STUDY QUIZ</small></span></a>
+    <div class="top-actions"><button id="restart" class="quiet-button" type="button">↻ <span>Restart practice</span></button></div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="side-label">YOUR PRACTICE</div>
+      <label class="select-label" for="setSelect">Question bank</label>
+      <select id="setSelect"></select>
+      <label class="select-label domain-select-label" for="domainSelect">Practice section</label>
+      <select id="domainSelect"></select>
+      <label class="select-label" for="topicSelect">Practice topic</label>
+      <select id="topicSelect" aria-describedby="topicNote"></select>
+      <p class="domain-note" id="topicNote">Combine a topic with any question bank and exam section. Topics are matched from the question and correct answers; questions can cover multiple topics.</p>
+      <div class="sidebar-rule"></div>
+      <div class="side-label">SESSION</div>
+      <div class="session-card"><span class="session-icon">✓</span><div><strong id="answeredCount">0 answered</strong><small>Keep building your score</small></div></div>
+      <div class="score-card"><div><span>Correct</span><b id="scorePercent">0%</b></div><div class="progress-track"><span id="scoreBar"></span></div><small id="scoreDetail">0 of 0 answered correctly</small></div>
+      <p class="sidebar-tip">Take your time. Read the requirement, choose the best fit, then review the reasoning.</p>
+    </aside>
+    <section class="content">
+      <div class="page-heading"><div><div class="eyebrow">CERTIFICATION PRACTICE</div><h1>Test your AWS knowledge</h1><p>Choose an answer and learn from the explanation.</p></div><div class="set-chip" id="setChip">SET 01</div></div>
+      <div class="quiz-card" id="quizCard">
+        <div class="question-meta"><span class="question-index" id="questionIndex">QUESTION 1</span><span id="domainBadge" class="multi-hint">DOMAIN 1</span><span id="multiHint" class="multi-hint hidden">SELECT ALL THAT APPLY</span><span class="question-count" id="questionCount">1 / 65</span></div>
+        <div class="thin-progress"><span id="questionProgress"></span></div>
+        <div class="question-body" id="questionStem"></div>
+        <div id="options" class="options"></div>
+        <div class="card-footer"><span class="keyboard-hint" id="keyboardHint">Answer and check this question to unlock Next.</span><button id="submit" class="primary-button" type="button" disabled>Check answer <span>→</span></button></div>
+      </div>
+      <section id="feedback" class="feedback hidden" aria-live="polite"></section>
+      <div class="bottom-nav"><button id="previous" class="nav-button" type="button">← Previous</button><div class="dots" id="dots"></div><button id="next" class="nav-button" type="button">Next →</button></div>
+      <footer>Practice questions for study use · Progress is saved in this browser · <span id="appVersion">App version V2</span></footer>
+    </section>
+  </main>
+  <script src="quiz-logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

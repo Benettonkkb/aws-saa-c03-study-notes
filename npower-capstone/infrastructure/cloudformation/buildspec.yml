@@ -1,0 +1,16 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - if [ -d npower-capstone ]; then cd npower-capstone; fi
+      - pip install -r scoring-api/requirements.txt
+      - python infrastructure/cloudformation/tests/test_contracts.py
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "${QUESTIONS_URI%/*}"
+      - TAG="$(printf '%s' "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c 1-12)-${CODEBUILD_BUILD_NUMBER}"
+  build:
+    commands:
+      - bash infrastructure/cloudformation/scripts/build-images.sh "$TAG"
+      - if [ "$PWD" != "$CODEBUILD_SRC_DIR" ]; then cp -- *-images.json "$CODEBUILD_SRC_DIR/"; fi
+artifacts:
+  files:
+    - '*-images.json'
