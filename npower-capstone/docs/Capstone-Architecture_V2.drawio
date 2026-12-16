@@ -1,0 +1,197 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Release pipeline">
+    <mxGraphModel grid="1" page="1" pageWidth="1100" pageHeight="520">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="edge0" source="git" target="conn" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" source="conn" target="cp" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" source="cp" target="build" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" source="cp" target="s3" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" source="build" target="ecr" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" source="build" target="approve" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" source="approve" target="actions" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge8" source="actions" target="ecs" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" source="ecr" target="ecs" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge10" source="build" target="logs" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;dashed=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge11" source="ecs" target="logs" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;dashed=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="git" value="Developer / GitHub&lt;br&gt;capstone/github-cicd" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;fontSize=14;">
+          <mxGeometry x="25" y="40" width="155" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="conn" value="AWS CodeConnections&lt;br&gt;GitHub connection" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;fontSize=14;">
+          <mxGeometry x="220" y="40" width="155" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="cp" value="AWS CodePipeline&lt;br&gt;Release stages" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="414" y="40" width="170" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="build" value="AWS CodeBuild&lt;br&gt;Tests and build" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="625" y="40" width="165" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ecr" value="Amazon ECR&lt;br&gt;Three image repos" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="830" y="40" width="155" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="Amazon S3&lt;br&gt;Pipeline artifacts" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="414" y="144" width="170" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="approve" value="Manual approval&lt;br&gt;CodePipeline deploy gate" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;fontSize=14;">
+          <mxGeometry x="625" y="144" width="165" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="actions" value="ECS deploy actions&lt;br&gt;Native ECS blue/green" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;fontSize=14;">
+          <mxGeometry x="625" y="248" width="165" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ecs" value="AWS Fargate&lt;br&gt;Replacement tasks" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="830" y="248" width="155" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="logs" value="CloudWatch Logs&lt;br&gt;Build and task logs" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="414" y="248" width="170" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="note0" value="CloudFormation provisions Foundation, Application and CI/CD. CodeCommit is an optional source outside this GitHub demo." vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=15;fontColor=#132D46;">
+          <mxGeometry x="25" y="355" width="960" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="note1" value="CodeBuild pushes commit-tagged images to ECR and outputs image definitions to S3. CodePipeline waits for approval before deploying." vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=15;fontColor=#132D46;">
+          <mxGeometry x="25" y="399" width="960" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="note2" value="After replacement tasks pass health checks, ECS switches the ALB production rule to the replacement target group. Previous tasks stay during the two-minute bake period." vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=15;fontColor=#132D46;">
+          <mxGeometry x="25" y="443" width="960" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-cp" parent="cp" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.codepipeline;fillColor=#3334B9;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-build" parent="build" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.codebuild;fillColor=#3334B9;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-ecr" parent="ecr" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecr;fillColor=#ED7100;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-ecs" parent="ecs" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.fargate;fillColor=#ED7100;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-s3" parent="s3" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;fillColor=#7AA116;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-logs" parent="logs" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch;fillColor=#E7157B;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Browser requests">
+    <mxGraphModel grid="1" page="1" pageWidth="1100" pageHeight="550">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="edge0" source="browser" target="cf" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" source="cf" target="alb" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" source="alb" target="web" parent="1" edge="1" style="edgeStyle=segmentEdgeStyle;endArrow=block;strokeColor=#526A7F;strokeWidth=2;exitX=1;exitY=0.18;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="598" y="129.16" />
+              <mxPoint x="598" y="47" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge5" source="alb" target="qa" parent="1" edge="1" style="edgeStyle=segmentEdgeStyle;endArrow=block;strokeColor=#526A7F;strokeWidth=2;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" source="alb" target="score" parent="1" edge="1" style="edgeStyle=segmentEdgeStyle;endArrow=block;strokeColor=#526A7F;strokeWidth=2;exitX=1;exitY=0.82;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="598" y="168.84" />
+              <mxPoint x="598" y="251" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge7" source="qa" target="qdb" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge8" source="score" target="adb" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526A7F;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" value="Quiz browser&lt;br&gt;HTTPS and same-origin APIs" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;fontSize=14;">
+          <mxGeometry x="24" y="118" width="155" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="cf" value="Amazon CloudFront&lt;br&gt;Demo HTTPS URL" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="222" y="42" width="155" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="alb" value="Application Load&lt;br&gt;Balancer" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="420" y="118" width="155" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="web" value="Frontend on Fargate&lt;br&gt;Default route" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="625" y="16" width="165" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="qa" value="Questions on Fargate&lt;br&gt;GET /api/quiz-data" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="625" y="118" width="165" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="score" value="Scoring on Fargate&lt;br&gt;POST /api/score" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="625" y="220" width="165" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="qdb" value="DynamoDB&lt;br&gt;Questions table" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="830" y="118" width="155" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="adb" value="DynamoDB&lt;br&gt;Answers table" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#007B74;fontColor=#132D46;spacingLeft=48;align=left;fontSize=13;spacingRight=4;">
+          <mxGeometry x="830" y="220" width="155" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="note0" value="Amazon VPC spans public subnets in two Availability Zones. Route tables and an internet gateway provide egress for tasks with public IPs. Task ingress accepts the ALB security group." vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=15;fontColor=#132D46;">
+          <mxGeometry x="25" y="355" width="960" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="note1" value="CloudFront viewer access can be public or IP-restricted. CloudFront forwards HTTP to the ALB using an origin header backed by Secrets Manager." vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=15;fontColor=#132D46;">
+          <mxGeometry x="25" y="399" width="960" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="note2" value="Each ECS service uses two ALB target groups. Route 53 and ACM are optional for a custom HTTPS hostname. The V2 demo uses the CloudFront URL." vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=15;fontColor=#132D46;">
+          <mxGeometry x="25" y="443" width="960" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="note3" value="The two APIs read their respective DynamoDB tables. Browsers save quiz progress locally." vertex="1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=15;fontColor=#132D46;">
+          <mxGeometry x="25" y="487" width="960" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-cf" parent="cf" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudfront;fillColor=#5A30B5;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-alb" parent="alb" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.application_load_balancer;fillColor=#BC1356;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-web" parent="web" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.fargate;fillColor=#ED7100;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-qa" parent="qa" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.fargate;fillColor=#ED7100;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-score" parent="score" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.fargate;fillColor=#ED7100;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-qdb" parent="qdb" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;fillColor=#C925D1;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="aws-adb" parent="adb" value="" vertex="1" connectable="0" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;fillColor=#C925D1;strokeColor=#FFFFFF;aspect=fixed;pointerEvents=0;">
+          <mxGeometry x="7" y="11" width="36" height="36" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
