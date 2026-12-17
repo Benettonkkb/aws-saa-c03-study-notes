@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "$0")/common.sh" "${1:?Environment file}"
-phase="${2:?foundation|bootstrap|application|cicd}"
+phase="${2:?foundation|bootstrap|application|cicd|scheduler}"
 base=infrastructure/cloudformation
 case "$phase" in
  foundation)
@@ -50,6 +50,10 @@ case "$phase" in
     approve "create the CI/CD supporting resources before the pipeline"
   fi
   aws cloudformation deploy --stack-name "$STACK_PREFIX-cicd" --template-file "$base/cicd.json" --capabilities CAPABILITY_IAM --parameter-overrides "FoundationStack=$STACK_PREFIX-foundation" "ApplicationStack=$STACK_PREFIX-application" "PermissionsBoundaryArn=${PERMISSIONS_BOUNDARY_ARN:-}" "SourceProvider=${SOURCE_PROVIDER:-CodeCommit}" "ConnectionArn=${CONNECTION_ARN:-}" "FullRepositoryId=${FULL_REPOSITORY_ID:-}" "Branch=${BRANCH:-main}" "CreatePipeline=$create_pipeline"
+  ;;
+ scheduler)
+  approve "create/update the scheduled pause for the ECS services"
+  aws cloudformation deploy --stack-name "$STACK_PREFIX-scheduler" --template-file "$base/scheduler.json" --capabilities CAPABILITY_IAM --parameter-overrides "ApplicationStack=$STACK_PREFIX-application" "PermissionsBoundaryArn=${PERMISSIONS_BOUNDARY_ARN:-}" "StopSchedule=${PAUSE_SCHEDULE:-cron(0 22 * * ? *)}" "StartSchedule=${RESUME_SCHEDULE:-}" "Timezone=${SCHEDULE_TIMEZONE:-America/Chicago}"
   ;;
  *) echo 'Unknown phase' >&2; exit 1;;
 esac

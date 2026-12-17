@@ -1,0 +1,360 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Optional cost control: a scheduled Lambda function stops the quiz's ECS services overnight and can start them again",
+  "Parameters": {
+    "ApplicationStack": {
+      "Type": "String",
+      "Description": "Name of the application stack, for example quiz-personal-application"
+    },
+    "StopSchedule": {
+      "Type": "String",
+      "Default": "cron(0 22 * * ? *)",
+      "Description": "When to stop the services (EventBridge Scheduler expression). Default: 10 PM every day"
+    },
+    "StartSchedule": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Optional: when to start them again, for example cron(0 8 ? * MON-FRI *). Leave empty to start by hand"
+    },
+    "Timezone": {
+      "Type": "String",
+      "Default": "America/Chicago"
+    },
+    "PermissionsBoundaryArn": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Optional account-approved IAM permissions boundary ARN"
+    }
+  },
+  "Conditions": {
+    "HasBoundary": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "HasStartSchedule": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "StartSchedule"
+            },
+            ""
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "PauseFunctionLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "RetentionInDays": 7
+      }
+    },
+    "PauseFunctionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "PermissionsBoundary": {
+          "Fn::If": [
+            "HasBoundary",
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            {
+              "Ref": "AWS::NoValue"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ScaleQuizServices",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecs:DescribeServices",
+                    "ecs:UpdateService",
+                    "ecs:TagResource",
+                    "ecs:ListTagsForResource"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": [
+                        "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${Service}",
+                        {
+                          "Cluster": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-Cluster"
+                            }
+                          },
+                          "Service": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-FrontendService"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "Fn::Sub": [
+                        "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${Service}",
+                        {
+                          "Cluster": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-Cluster"
+                            }
+                          },
+                          "Service": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-QuestionsService"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "Fn::Sub": [
+                        "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${Service}",
+                        {
+                          "Cluster": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-Cluster"
+                            }
+                          },
+                          "Service": {
+                            "Fn::ImportValue": {
+                              "Fn::Sub": "${ApplicationStack}-ScoringService"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PauseFunctionLogs",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "PauseFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Description": "Stops or starts the quiz's ECS services",
+        "Runtime": "python3.13",
+        "Handler": "index.handler",
+        "Timeout": 30,
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "PauseFunctionRole",
+            "Arn"
+          ]
+        },
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "PauseFunctionLogs"
+          }
+        },
+        "Environment": {
+          "Variables": {
+            "CLUSTER": {
+              "Fn::ImportValue": {
+                "Fn::Sub": "${ApplicationStack}-Cluster"
+              }
+            },
+            "SERVICES": {
+              "Fn::Join": [
+                ",",
+                [
+                  {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${ApplicationStack}-FrontendService"
+                    }
+                  },
+                  {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${ApplicationStack}-QuestionsService"
+                    }
+                  },
+                  {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${ApplicationStack}-ScoringService"
+                    }
+                  }
+                ]
+              ]
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "\"\"\"Stop or start the quiz's ECS services. Invoked on a schedule or by hand.\"\"\"\nimport os\n\nimport boto3\n\necs = boto3.client(\"ecs\")\nCLUSTER = os.environ[\"CLUSTER\"]\nSERVICES = os.environ[\"SERVICES\"].split(\",\")\nRESUME_TAG = \"capstone:resume-count\"\n\n\ndef handler(event, context):\n    action = (event or {}).get(\"action\", \"stop\")\n    if action not in (\"stop\", \"start\"):\n        raise ValueError(\"action must be stop or start\")\n    services = ecs.describe_services(cluster=CLUSTER, services=SERVICES, include=[\"TAGS\"])[\"services\"]\n    if len(services) != len(SERVICES):\n        raise RuntimeError(f\"Expected {len(SERVICES)} services, found {len(services)}\")\n    if action == \"stop\" and any(d.get(\"rolloutState\") == \"IN_PROGRESS\" for s in services for d in s[\"deployments\"]):\n        print(\"Skipped: a deployment is in progress. Try again later.\")\n        return {\"action\": action, \"skipped\": \"deployment in progress\"}\n\n    result = {}\n    for service in services:\n        name = service[\"serviceName\"]\n        tags = {t[\"key\"]: t[\"value\"] for t in service.get(\"tags\", [])}\n        if action == \"stop\":\n            if service[\"desiredCount\"] == 0:\n                result[name] = \"already stopped\"\n                continue\n            # Remember the running count on the service itself, so start can restore it.\n            ecs.tag_resource(resourceArn=service[\"serviceArn\"],\n                             tags=[{\"key\": RESUME_TAG, \"value\": str(service[\"desiredCount\"])}])\n            ecs.update_service(cluster=CLUSTER, service=name, desiredCount=0)\n            result[name] = f\"{service['desiredCount']} -> 0\"\n        else:\n            if service[\"desiredCount\"] > 0:\n                result[name] = \"already running\"\n                continue\n            count = int(tags.get(RESUME_TAG, \"1\"))\n            ecs.update_service(cluster=CLUSTER, service=name, desiredCount=count)\n            result[name] = f\"0 -> {count}\"\n    print(f\"{action}: {result}\")\n    return {\"action\": action, \"services\": result}\n"
+        }
+      }
+    },
+    "SchedulerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "PermissionsBoundary": {
+          "Fn::If": [
+            "HasBoundary",
+            {
+              "Ref": "PermissionsBoundaryArn"
+            },
+            {
+              "Ref": "AWS::NoValue"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "InvokePauseFunction",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "lambda:InvokeFunction",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "PauseFunction",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "StopServices": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Properties": {
+        "Description": "Stop the quiz's ECS services",
+        "ScheduleExpression": {
+          "Ref": "StopSchedule"
+        },
+        "ScheduleExpressionTimezone": {
+          "Ref": "Timezone"
+        },
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "Target": {
+          "Arn": {
+            "Fn::GetAtt": [
+              "PauseFunction",
+              "Arn"
+            ]
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRole",
+              "Arn"
+            ]
+          },
+          "Input": "{\"action\": \"stop\"}",
+          "RetryPolicy": {
+            "MaximumRetryAttempts": 2
+          }
+        }
+      }
+    },
+    "StartServices": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Properties": {
+        "Description": "Start the quiz's ECS services",
+        "ScheduleExpression": {
+          "Ref": "StartSchedule"
+        },
+        "ScheduleExpressionTimezone": {
+          "Ref": "Timezone"
+        },
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "Target": {
+          "Arn": {
+            "Fn::GetAtt": [
+              "PauseFunction",
+              "Arn"
+            ]
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRole",
+              "Arn"
+            ]
+          },
+          "Input": "{\"action\": \"start\"}",
+          "RetryPolicy": {
+            "MaximumRetryAttempts": 2
+          }
+        }
+      },
+      "Condition": "HasStartSchedule"
+    }
+  },
+  "Outputs": {
+    "PauseFunction": {
+      "Value": {
+        "Ref": "PauseFunction"
+      }
+    }
+  }
+}

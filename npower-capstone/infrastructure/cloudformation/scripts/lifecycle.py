@@ -172,7 +172,7 @@ def get_stack(cf, name):
 
 def cleanup(session, cf, scope, evidence):
     prefix = scope["prefix"]
-    layers = ("cicd", "application", "foundation")
+    layers = ("scheduler", "cicd", "application", "foundation")
     if evidence.exists():
         inventory = json.loads(evidence.read_text(encoding="utf-8"))
         if inventory["scope"] != scope:
@@ -208,7 +208,7 @@ def cleanup(session, cf, scope, evidence):
     remaining = [layer for layer in layers if get_stack(cf, f"{prefix}-{layer}")]
     if remaining:
         raise SystemExit(f"CloudFormation still reports these active stacks: {', '.join(remaining)}")
-    print("Verified all three stack names are absent. Artifact bucket removal completed if applicable.")
+    print("Verified all stack names are absent. Artifact bucket removal completed if applicable.")
     print(f"Original physical resource IDs are recorded in {evidence}.")
 
 
