@@ -1,0 +1,105 @@
+# Fallback release path for the capstone quiz, for use when CodePipeline or CodeBuild is unavailable.
+# It runs the same contract tests, builds the same images, and updates the same ECS services.
+# Each service uses ECS native blue/green, so the cutover and bake period match the main pipeline.
+# Docs: npower-capstone/docs/github-actions-fallback.md
+name: Capstone fallback deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      services:
+        description: "Services to deploy (space-separated)"
+        default: "questions scoring frontend"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # lets the job request a GitHub OIDC token to sign in to AWS
+
+concurrency:
+  group: capstone-deploy
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: npower-capstone
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r scoring-api/requirements.txt
+      - run: python infrastructure/cloudformation/tests/test_contracts.py
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: capstone # add required reviewers to this environment to get an approval step
+    env:
+      STACK_PREFIX: ${{ vars.STACK_PREFIX }}
+      SERVICES: ${{ inputs.services || 'questions scoring frontend' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate inputs
+        run: |
+          [[ "$STACK_PREFIX" =~ ^[a-zA-Z][a-zA-Z0-9-]{0,80}$ ]] || { echo "::error::Set the STACK_PREFIX repository variable"; exit 1; }
+          for s in $SERVICES; do
+            case "$s" in questions|scoring|frontend) ;; *) echo "::error::Unknown service: $s"; exit 1;; esac
+          done
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Read stack outputs
+        run: |
+          out() { aws cloudformation describe-stacks --stack-name "$1" --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue | [0]" --output text; }
+          {
+            for s in Questions Scoring Frontend; do
+              echo "${s^^}_URI=$(out "$STACK_PREFIX-foundation" "${s}RepositoryUri")"
+              echo "${s^^}_SERVICE=$(out "$STACK_PREFIX-application" "${s}Service")"
+            done
+            echo "CLUSTER=$(out "$STACK_PREFIX-application" Cluster)"
+            echo "APP_URL=$(out "$STACK_PREFIX-application" ApplicationUrl)"
+          } >> "$GITHUB_ENV"
+
+      - name: Build and push images
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${QUESTIONS_URI%/*}"
+          # ECR tags are immutable. "gha" keeps these tags distinct from CodeBuild's.
+          tag="$(printf '%s' "$GITHUB_SHA" | cut -c 1-12)-gha${GITHUB_RUN_NUMBER}"
+          # shellcheck disable=SC2086 # SERVICES is a validated, space-separated list
+          bash infrastructure/cloudformation/scripts/build-images.sh "$tag" $SERVICES
+
+      - name: Deploy (ECS blue/green)
+        run: |
+          for s in $SERVICES; do
+            var="${s^^}_SERVICE"; service="${!var}"
+            image="$(jq -r '.[0].imageUri' "$s-images.json")"
+            current="$(aws ecs describe-services --cluster "$CLUSTER" --services "$service" --query 'services[0].taskDefinition' --output text)"
+            # Copy the running task definition and swap in the new image, as CodePipeline's ECS action does.
+            aws ecs describe-task-definition --task-definition "$current" --query taskDefinition \
+              | jq --arg name "$s" --arg image "$image" '
+                  .containerDefinitions |= map(if .name == $name then .image = $image else . end)
+                  | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities,
+                        .registeredAt, .registeredBy, .deregisteredAt)' > "$s-taskdef.json"
+            revision="$(aws ecs register-task-definition --cli-input-json "file://$s-taskdef.json" --query taskDefinition.taskDefinitionArn --output text)"
+            echo "$s: $current -> $revision"
+            aws ecs update-service --cluster "$CLUSTER" --service "$service" --task-definition "$revision" --query service.serviceName --output text
+          done
+
+      - name: Wait for blue/green cutover
+        timeout-minutes: 20
+        run: |
+          names=(); for s in $SERVICES; do var="${s^^}_SERVICE"; names+=("${!var}"); done
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "${names[@]}"
+          aws ecs describe-services --cluster "$CLUSTER" --services "${names[@]}" \
+            --query 'services[].{service:serviceName,taskDefinition:taskDefinition,rollout:deployments[0].rolloutState}' --output table
+          echo "Deployed. Quiz: $APP_URL" >> "$GITHUB_STEP_SUMMARY"
