@@ -1,0 +1,22 @@
+# Accepted findings for the pipeline's security gate (trivy, HIGH and CRITICAL).
+# Each entry is a reviewed decision, not a silenced alarm. Remove one to make the gate enforce it again.
+# Details: docs/pipeline-security-gate.md
+
+# CloudFront -> ALB uses HTTP. Mitigated: the ALB only accepts CloudFront's managed prefix
+# list plus a secret origin header. Full fix: CloudFront VPC origin with an internal ALB.
+AWS-0013
+AWS-0053
+AWS-0054
+
+# Fargate tasks need outbound 443 to reach ECR, CloudWatch Logs and DynamoDB without
+# paid VPC endpoints (about $7 per endpoint per AZ per month).
+AWS-0104
+
+# Pipeline artifact bucket uses AWS-managed S3 encryption. A customer-managed KMS key
+# adds cost and key administration without changing who can read this demo's artifacts.
+AWS-0132
+
+# Pipeline alert topic (docs/pipeline-alerts.md) uses SNS default encryption at rest, not KMS.
+# The AWS-managed SNS key can't be used by EventBridge, and the messages hold only the
+# pipeline name and execution ID. Revisit with a customer-managed key if alerts carry data.
+AWS-0095

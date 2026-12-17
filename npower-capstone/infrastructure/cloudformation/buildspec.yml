@@ -5,6 +5,9 @@ phases:
       - if [ -d npower-capstone ]; then cd npower-capstone; fi
       - pip install -r scoring-api/requirements.txt
       - python infrastructure/cloudformation/tests/test_contracts.py
+      # Security gate: fail on new HIGH or CRITICAL misconfigurations or committed secrets.
+      # Accepted findings are listed with reasons in .trivyignore. See docs/pipeline-security-gate.md.
+      - docker run --rm -v "$PWD:/src:ro" -w /src public.ecr.aws/aquasecurity/trivy:0.76.2 fs --quiet --scanners misconfig,secret --severity HIGH,CRITICAL --ignorefile .trivyignore --exit-code 1 .
       - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "${QUESTIONS_URI%/*}"
       - TAG="$(printf '%s' "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c 1-12)-${CODEBUILD_BUILD_NUMBER}"
   build:

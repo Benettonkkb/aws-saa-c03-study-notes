@@ -22,7 +22,7 @@ done
 cp questions-api/catalog.json "$stage/questions-api/"
 mkdir -p "$stage/frontend" "$stage/infrastructure/cloudformation"
 cp frontend/{index.html,app.js,style.css,quiz-logic.js} "$stage/frontend/"
-cp Dockerfile .dockerignore "$stage/"
+cp Dockerfile .dockerignore .trivyignore "$stage/"
 cp infrastructure/cloudformation/{foundation.json,application.json,cicd.json,frontend.Dockerfile,buildspec.yml,README.md,.gitignore} "$stage/infrastructure/cloudformation/"
 cp -R infrastructure/cloudformation/{scripts,tests} "$stage/infrastructure/cloudformation/"
 mkdir -p "$stage/infrastructure/cloudformation/parameters"
