@@ -49,7 +49,7 @@ case "$phase" in
     [[ -z "$existing_pipeline" || "$existing_pipeline" == None ]] || { echo 'Pipeline already exists; use cicd yes to update it.' >&2; exit 1; }
     approve "create the CI/CD supporting resources before the pipeline"
   fi
-  aws cloudformation deploy --stack-name "$STACK_PREFIX-cicd" --template-file "$base/cicd.json" --capabilities CAPABILITY_IAM --parameter-overrides "FoundationStack=$STACK_PREFIX-foundation" "ApplicationStack=$STACK_PREFIX-application" "PermissionsBoundaryArn=${PERMISSIONS_BOUNDARY_ARN:-}" "SourceProvider=${SOURCE_PROVIDER:-CodeCommit}" "ConnectionArn=${CONNECTION_ARN:-}" "FullRepositoryId=${FULL_REPOSITORY_ID:-}" "Branch=${BRANCH:-main}" "CreatePipeline=$create_pipeline"
+  aws cloudformation deploy --stack-name "$STACK_PREFIX-cicd" --template-file "$base/cicd.json" --capabilities CAPABILITY_IAM --parameter-overrides "FoundationStack=$STACK_PREFIX-foundation" "ApplicationStack=$STACK_PREFIX-application" "PermissionsBoundaryArn=${PERMISSIONS_BOUNDARY_ARN:-}" "SourceProvider=${SOURCE_PROVIDER:-CodeCommit}" "ConnectionArn=${CONNECTION_ARN:-}" "FullRepositoryId=${FULL_REPOSITORY_ID:-}" "Branch=${BRANCH:-main}" "CreatePipeline=$create_pipeline" "AlertEmail=${ALERT_EMAIL:-}"
   ;;
  *) echo 'Unknown phase' >&2; exit 1;;
 esac

@@ -42,6 +42,12 @@
         "no"
       ],
       "Default": "yes"
+    },
+    "AlertEmail": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Optional email address for pipeline alerts: approval requests and failed runs. Confirm the subscription email AWS sends.",
+      "AllowedPattern": "^$|^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
     }
   },
   "Resources": {
@@ -517,6 +523,21 @@
                       "iam:PassedToService": "ecs-tasks.amazonaws.com"
                     }
                   }
+                },
+                {
+                  "Fn::If": [
+                    "ProvisionAlerts",
+                    {
+                      "Effect": "Allow",
+                      "Action": "sns:Publish",
+                      "Resource": {
+                        "Ref": "PipelineAlerts"
+                      }
+                    },
+                    {
+                      "Ref": "AWS::NoValue"
+                    }
+                  ]
                 }
               ]
             }
@@ -658,7 +679,18 @@
                   "Provider": "Manual",
                   "Version": "1"
                 },
-                "Configuration": {},
+                "Configuration": {
+                  "Fn::If": [
+                    "ProvisionAlerts",
+                    {
+                      "NotificationArn": {
+                        "Ref": "PipelineAlerts"
+                      },
+                      "CustomData": "A release passed BuildAndTest and is waiting for approval before the blue/green deployment."
+                    },
+                    {}
+                  ]
+                },
                 "RunOrder": 1
               }
             ]
@@ -758,6 +790,99 @@
         ]
       },
       "Condition": "ProvisionPipeline"
+    },
+    "PipelineAlerts": {
+      "Type": "AWS::SNS::Topic",
+      "Condition": "ProvisionAlerts",
+      "Properties": {
+        "DisplayName": "Quiz pipeline",
+        "Subscription": [
+          {
+            "Protocol": "email",
+            "Endpoint": {
+              "Ref": "AlertEmail"
+            }
+          }
+        ]
+      }
+    },
+    "PipelineAlertsPolicy": {
+      "Type": "AWS::SNS::TopicPolicy",
+      "Condition": "ProvisionAlerts",
+      "Properties": {
+        "Topics": [
+          {
+            "Ref": "PipelineAlerts"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "FailedRunEvents",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com"
+              },
+              "Action": "sns:Publish",
+              "Resource": {
+                "Ref": "PipelineAlerts"
+              },
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "PipelineFailedRule",
+                      "Arn"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "PipelineFailedRule": {
+      "Type": "AWS::Events::Rule",
+      "Condition": "ProvisionAlerts",
+      "Properties": {
+        "Description": "Email when a pipeline run fails",
+        "EventPattern": {
+          "source": [
+            "aws.codepipeline"
+          ],
+          "detail-type": [
+            "CodePipeline Pipeline Execution State Change"
+          ],
+          "detail": {
+            "pipeline": [
+              {
+                "Ref": "Pipeline"
+              }
+            ],
+            "state": [
+              "FAILED"
+            ]
+          }
+        },
+        "Targets": [
+          {
+            "Id": "Email",
+            "Arn": {
+              "Ref": "PipelineAlerts"
+            },
+            "InputTransformer": {
+              "InputPathsMap": {
+                "pipeline": "$.detail.pipeline",
+                "execution": "$.detail.execution-id",
+                "region": "$.region"
+              },
+              "InputTemplate": "\"Pipeline <pipeline> failed (execution <execution>). Nothing was deployed past the failed stage. Details: https://<region>.console.aws.amazon.com/codesuite/codepipeline/pipelines/<pipeline>/executions/<execution>/timeline?region=<region>\""
+            }
+          }
+        ]
+      }
     }
   },
   "Outputs": {
@@ -779,6 +904,12 @@
           "Repository",
           "CloneUrlHttp"
         ]
+      }
+    },
+    "AlertTopic": {
+      "Condition": "ProvisionAlerts",
+      "Value": {
+        "Ref": "PipelineAlerts"
       }
     }
   },
@@ -809,6 +940,28 @@
           "Ref": "CreatePipeline"
         },
         "yes"
+      ]
+    },
+    "HasAlertEmail": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AlertEmail"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "ProvisionAlerts": {
+      "Fn::And": [
+        {
+          "Condition": "ProvisionPipeline"
+        },
+        {
+          "Condition": "HasAlertEmail"
+        }
       ]
     }
   },
